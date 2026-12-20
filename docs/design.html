@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GX template: design of logical assets and plain GX suites</title>
+<style>
+  :root {
+    --bg: #ffffff; --surface: #f6f7f9; --surface-2: #eceef2; --text: #14171c; --text-2: #4a5160;
+    --text-3: #7a8191; --stroke: #dcdfe5; --stroke-2: #c4c8d0; --accent: #2563eb; --ok: #15803d;
+    --bad: #b91c1c; --warn: #b45309; --code-bg: #f1f3f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171b; --surface: #1c1f24; --surface-2: #252930; --text: #e7e9ee; --text-2: #b3b8c3;
+      --text-3: #828896; --stroke: #2e333b; --stroke-2: #3c424c; --accent: #6b9cff; --ok: #4ade80;
+      --bad: #f87171; --warn: #fbbf24; --code-bg: #1f2329;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  .layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; }
+  nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 16px; border-right: 1px solid var(--stroke); }
+  nav .brand { font-weight: 600; font-size: 14px; margin-bottom: 14px; }
+  nav a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text-2); text-decoration: none; font-size: 13px; }
+  nav a:hover { background: var(--surface); color: var(--text); }
+  main { padding: 32px 40px 80px; min-width: 0; }
+  section { margin-bottom: 52px; scroll-margin-top: 20px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 19px; margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--stroke); }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  p { margin: 0 0 10px; }
+  .lead { color: var(--text-2); max-width: 860px; }
+  .muted { color: var(--text-3); font-size: 13px; }
+  code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; white-space: pre; margin: 8px 0 12px; border: 1px solid var(--stroke); }
+  .file-label { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-3); margin-top: 6px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 36px; margin: 22px 0 6px; }
+  .stat b { display: block; font-size: 22px; line-height: 1.2; }
+  .stat span { color: var(--text-3); font-size: 13px; }
+  .stat.bad b { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 0; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--stroke); vertical-align: top; }
+  th { font-weight: 600; color: var(--text-2); font-size: 13px; background: var(--surface); position: sticky; top: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-wrap { border: 1px solid var(--stroke); border-radius: 8px; overflow: auto; margin: 8px 0 10px; }
+  .table-wrap tr:last-child td { border-bottom: 0; }
+  .table-wrap.tall { max-height: 620px; }
+  tr.fail td:first-child::before, tr.sql td:first-child::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+  tr.fail td:first-child::before { background: var(--bad); }
+  tr.sql td:first-child::before { background: var(--warn); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; }
+  .box { border: 1px solid var(--stroke-2); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
+  .box.primary { border-color: var(--accent); }
+  .box .head { display: flex; justify-content: space-between; gap: 8px; }
+  .box .head b { font-size: 15px; }
+  .box .owner { color: var(--text-3); font-size: 12px; }
+  .box .file { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-2); border-bottom: 1px solid var(--stroke); padding-bottom: 6px; margin-bottom: 6px; }
+  .box ul { margin: 0; padding-left: 16px; font-size: 13.5px; }
+  .arrow { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 6px; }
+  .arrow span { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-3); text-align: center; max-width: 120px; }
+  .arrow i { font-style: normal; color: var(--accent); font-size: 20px; line-height: 1; }
+  .chain { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr auto 1fr; align-items: stretch; margin: 10px 0; }
+  .chain .step { border: 1px solid var(--stroke-2); border-radius: 8px; padding: 8px 10px; }
+  .chain .kind { color: var(--text-3); font-size: 12px; }
+  .chain .name { font: 600 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .chain .how { font: 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-2); }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .card { border: 1px solid var(--stroke); border-radius: 10px; overflow: hidden; }
+  .card > header { display: flex; justify-content: space-between; gap: 12px; padding: 7px 14px; background: var(--surface); border-bottom: 1px solid var(--stroke); font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .card > header span { font-family: inherit; color: var(--text-3); font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  .card .body { padding: 12px 14px; font-size: 14px; }
+  .card.wide { grid-column: 1 / -1; }
+  dl { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 14px; margin: 10px 0; font-size: 13.5px; }
+  dt { color: var(--text-3); }
+  dd { margin: 0; color: var(--text-2); }
+  dl.parts { grid-template-columns: minmax(0, 230px) minmax(0, 1fr); border-top: 1px solid var(--stroke); padding-top: 10px; }
+  dl.parts dt { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .callout { border: 1px solid var(--stroke); border-left: 3px solid var(--accent); background: var(--surface); border-radius: 8px; padding: 12px 16px; margin: 12px 0; font-size: 14px; }
+  .callout.neutral { border-left-color: var(--stroke-2); }
+  .callout b { display: block; margin-bottom: 2px; }
+  .explorer { display: grid; grid-template-columns: minmax(0, 230px) minmax(0, 1fr); gap: 18px; }
+  .steps { display: flex; flex-direction: column; gap: 2px; }
+  .steps button { text-align: left; border: 0; border-left: 2px solid var(--stroke); background: transparent; color: var(--text-2); padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; border-radius: 0 6px 6px 0; }
+  .steps button.active { border-left-color: var(--accent); background: var(--surface-2); color: var(--text); font-weight: 600; }
+  .nav-btns { display: flex; gap: 8px; margin-top: 10px; }
+  .nav-btns button, .tab { border: 1px solid var(--stroke-2); background: transparent; color: var(--text); padding: 3px 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px; }
+  .nav-btns button:disabled { opacity: .4; cursor: default; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .tab { color: var(--text-2); }
+  .tab.active { background: var(--surface-2); color: var(--text); border-color: var(--text-3); }
+  .search { margin-left: auto; width: 260px; padding: 5px 10px; border: 1px solid var(--stroke-2); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+  @media (max-width: 1000px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { display: none; }
+    main { padding: 24px 18px; }
+    .flow, .chain, .cards, .grid2, .explorer { grid-template-columns: 1fr; }
+    .arrow i { transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="brand">GX template design</div>
+  <a href="#overview">Overview</a>
+  <a href="#split">The split</a>
+  <a href="#files">Files at a glance</a>
+  <a href="#detail">Each file in detail</a>
+  <a href="#lifecycle">What happens on run</a>
+  <a href="#contract">The contract</a>
+  <a href="#columns">Why tests become columns</a>
+  <a href="#chaining">Chaining</a>
+  <a href="#modes">Two run modes</a>
+  <a href="#output">Run output</a>
+  <a href="#decisions">Design decisions</a>
+  <a href="#adding">Adding things</a>
+  <a href="#catalog">Built-in expectations</a>
+</nav>
+<main>
+
+<section id="overview">
+  <h1>GX template: logical assets in config, suites in plain GX</h1>
+  <p class="lead">A logical data asset is anything a suite runs against: a device, a site, a customer. It always has the same shape, a key column plus data columns. Data prep builds that shape from config (<code>assets.yaml</code>). Suites are plain Great Expectations <code>ExpectationSuite</code> files that name the asset they run on. Adding a test or a metric needs no Python.</p>
+  <div class="stats">
+    <div class="stat"><b>0</b><span>lines of Python to add a suite or a metric</span></div>
+    <div class="stat bad"><b>3</b><span>devices failing health_wind_data (dev-07, dev-13, dev-20)</span></div>
+    <div class="stat"><b id="exp-count">56</b><span>built-in expectations usable in suites</span></div>
+  </div>
+  <p class="muted">Project: /Users/aditya-home/experiment/great_expectations · great_expectations 1.8.1 on Python 3.9 · run with <code>python data/generate_sample_data.py &amp;&amp; python run.py</code></p>
+</section>
+
+<section id="split">
+  <h2>The split</h2>
+  <div class="flow">
+    <div class="box">
+      <div class="head"><b>Data prep</b><span class="owner">platform team</span></div>
+      <div class="file">assets.yaml + prep.py</div>
+      <ul>
+        <li>Sources: physical tables and their key column.</li>
+        <li>Assets: built from sources or from other assets, so steps chain.</li>
+        <li>Output is always key + columns: filtered rows, or one row per key of metrics.</li>
+      </ul>
+    </div>
+    <div class="arrow"><span>DataFrame: key + columns</span><i>→</i></div>
+    <div class="box primary">
+      <div class="head"><b>Execution</b><span class="owner">platform team</span></div>
+      <div class="file">run.py</div>
+      <ul>
+        <li>Reads a suite, builds the asset named in <code>meta.asset</code>.</li>
+        <li>Validates it with plain GX, once overall or once per key.</li>
+        <li>Reports failing keys (device_id) for every failed expectation.</li>
+      </ul>
+    </div>
+    <div class="arrow"><span>suites/*.yaml</span><i>←</i></div>
+    <div class="box">
+      <div class="head"><b>Test suites</b><span class="owner">any team</span></div>
+      <div class="file">suites/*.yaml</div>
+      <ul>
+        <li>A GX ExpectationSuite in YAML: name, meta, expectations.</li>
+        <li>Only built-in expectations (catalog below).</li>
+        <li><code>meta.asset</code> picks the logical asset; <code>meta.per_key</code> picks how it runs.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="files">
+  <h2>Files at a glance</h2>
+  <p class="lead">Three files make up the template: <code>assets.yaml</code>, <code>prep.py</code> and <code>run.py</code>. Only <code>assets.yaml</code> mentions devices; the two Python files are generic. Teams add suites. The data folder is demo scaffolding.</p>
+<pre>great_expectations/
+├── assets.yaml                  config    platform team   what data exists and how it is shaped
+├── prep.py                      engine    platform team   builds any asset in assets.yaml (no GX code)
+├── run.py                       runner    platform team   runs suites with GX (no device code)
+├── suites/
+│   ├── health_wind_data.yaml    suite     any team        plain GX ExpectationSuite
+│   └── device_wind_readings.yaml
+├── data/
+│   ├── generate_sample_data.py  demo      -               writes the fake IoT tables
+│   └── raw/                     generated -               health.csv, raw_data.csv (git-ignored)
+├── docs/design.html                                       this page
+├── README.md                                              quickstart
+└── .venv/                                                 great_expectations 1.8.1, pandas, pyyaml</pre>
+</section>
+
+<section id="detail">
+  <h2>Each file in detail</h2>
+  <div class="cards" id="file-cards"></div>
+</section>
+
+<section id="lifecycle">
+  <h2>What happens when you run <code>python run.py</code></h2>
+  <p class="lead">Step through one run of <code>health_wind_data</code>, from the command line to the exit code.</p>
+  <div class="explorer">
+    <div class="steps" id="steps"></div>
+    <div class="card">
+      <header><span id="step-where" class="mono" style="color:var(--text)"></span><span id="step-count"></span></header>
+      <div class="body">
+        <p><b id="step-what"></b></p>
+        <p class="muted" style="font-size:14px" id="step-detail"></p>
+        <div class="nav-btns"><button id="prev">Previous</button><button id="next">Next</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contract">
+  <h2>The contract between data prep and suites</h2>
+  <p class="lead">The two sides share only names. If prep keeps these stable, it can change anything behind them (file format, storage, how a metric is computed) without breaking a suite.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Name</th><th>Defined in</th><th>Referenced from</th><th>Example</th></tr>
+    <tr><td>Asset name</td><td>assets.yaml (sources or assets)</td><td>suite <code>meta.asset</code>, <code>meta.parameters_from</code></td><td>device, wind_readings</td></tr>
+    <tr><td>Column name</td><td>a metric, or a column of a source</td><td>expectation kwargs: column, column_A, column_list</td><td>wind_coverage, value</td></tr>
+    <tr><td>Parameter name</td><td>a column of the parameters_from asset</td><td><code>{$PARAMETER: "health_rows * 0.9"}</code></td><td>health_rows</td></tr>
+    <tr><td>Key column</td><td>sources.*.key or a metrics asset's key</td><td>run.py output (failing device_id ...)</td><td>device_id</td></tr>
+  </table></div>
+</section>
+
+<section id="columns">
+  <h2>Why every test becomes a column</h2>
+  <p class="lead">A GX expectation looks at one column (or a pair) of one batch. A rule like "wind rows greater than 0.9 × health rows, per device" spans two tables and a ratio, so data prep turns it into a column first: one row per device, one column per value worth testing. The suite then needs one built-in expectation. Below is part of the <code>device</code> asset that <code>assets.yaml</code> defines.</p>
+  <div class="table-wrap"><table>
+    <tr><th>device_id</th><th class="num">health_rows</th><th class="num">raw_rows</th><th class="num">wind_rows</th><th class="num">wind_mean</th><th class="num">wind_coverage</th><th>What's going on</th></tr>
+    <tr><td>dev-01</td><td class="num">288</td><td class="num">1440</td><td class="num">288</td><td class="num">5.680</td><td class="num">1.000</td><td>normal</td></tr>
+    <tr><td>dev-04</td><td class="num">288</td><td class="num">1435</td><td class="num">287</td><td class="num">5.718</td><td class="num">0.997</td><td>last readings not landed yet</td></tr>
+    <tr class="fail"><td>dev-07</td><td class="num">288</td><td class="num">1296</td><td class="num">144</td><td class="num">5.974</td><td class="num">0.500</td><td>wind sensor died at 12:00</td></tr>
+    <tr><td>dev-11</td><td class="num">144</td><td class="num">720</td><td class="num">144</td><td class="num">5.978</td><td class="num">1.000</td><td>connects every 10 min</td></tr>
+    <tr class="fail"><td>dev-13</td><td class="num">288</td><td class="num">1175</td><td class="num">235</td><td class="num">5.840</td><td class="num">0.816</td><td>20% of uploads lost</td></tr>
+    <tr><td>dev-16</td><td class="num">288</td><td class="num">1375</td><td class="num">275</td><td class="num">5.990</td><td class="num">0.955</td><td>3% of uploads lost</td></tr>
+    <tr class="fail"><td>dev-20</td><td class="num">24</td><td class="num">0</td><td class="num">0</td><td class="num">NaN</td><td class="num">0.000</td><td>installed at 22:00, no readings</td></tr>
+  </table></div>
+  <p class="muted">Source: <code>Prep().get("device")</code> on the generated sample, 7 of 20 devices shown. Marked rows have wind_coverage ≤ 0.9. dev-11 passes although it has half the rows, because coverage is relative to its own health rows.</p>
+</section>
+
+<section id="chaining">
+  <h2>Chaining: yes</h2>
+  <p class="lead">Any asset can be built from a source or from another asset, and a metric can be an expression over metrics defined above it. <code>prep.py</code> resolves the chain and caches each step, and it rejects an asset that depends on itself. This is the chain behind <code>wind_coverage</code>:</p>
+  <div class="chain">
+    <div class="step"><div class="kind">source</div><div class="name">raw_data</div><div class="how">data/raw/raw_data.csv</div></div>
+    <div class="arrow"><i>→</i></div>
+    <div class="step"><div class="kind">rows asset</div><div class="name">wind_readings</div><div class="how">filter: sensor == 'wind'</div></div>
+    <div class="arrow"><i>→</i></div>
+    <div class="step"><div class="kind">metric of device</div><div class="name">wind_rows</div><div class="how">count per device_id</div></div>
+    <div class="arrow"><i>→</i></div>
+    <div class="step"><div class="kind">metric of device</div><div class="name">wind_coverage</div><div class="how">wind_rows / health_rows</div></div>
+    <div class="arrow"><i>→</i></div>
+    <div class="step"><div class="kind">suite</div><div class="name">health_wind_data</div><div class="how">wind_coverage &gt; 0.9</div></div>
+  </div>
+  <div class="file-label">assets.yaml</div>
+<pre>sources:
+  health:   {path: data/raw/health.csv,   key: device_id, parse_dates: [connected_at]}
+  raw_data: {path: data/raw/raw_data.csv, key: device_id, parse_dates: [ts]}
+
+assets:
+  wind_readings:                 # rows asset: chained from raw_data
+    from: raw_data
+    filter: "sensor == 'wind'"
+
+  device:                        # metrics asset: one row per device_id
+    key: device_id
+    keys_from: health            # which devices exist (missing data -> 0, not dropped)
+    metrics:
+      health_rows:   {from: health, agg: count}
+      raw_rows:      {from: raw_data, agg: count}
+      wind_rows:     {from: wind_readings, agg: count}        # chained from an asset
+      wind_mean:     {from: wind_readings, agg: mean, column: value}
+      wind_coverage: {expr: "wind_rows / health_rows"}        # chained from metrics</pre>
+  <p class="muted">Metric aggregations: <code>count</code> (rows, or non-null values with <code>column</code>), <code>sum</code>, <code>mean</code>, <code>min</code>, <code>max</code>, <code>median</code>, <code>std</code>, <code>nunique</code>. Each metric may also take a <code>filter</code> (a pandas query). Counts and sums are 0 for a key with no rows, so missing devices fail tests instead of disappearing.</p>
+</section>
+
+<section id="modes">
+  <h2>Two ways a suite runs against a logical asset</h2>
+  <div class="grid2">
+    <div>
+      <h3>One validation over all keys (default)</h3>
+      <p class="muted" style="font-size:14px">Best on a metrics asset. Row-by-row expectations list every failing key. One GX run, however many devices there are.</p>
+      <div class="file-label">suites/health_wind_data.yaml</div>
+<pre>name: health_wind_data
+meta:
+  asset: device                  # one validation over all devices
+expectations:
+  - type: expect_column_values_to_be_between
+    kwargs: {column: wind_coverage, min_value: 0.9, strict_min: true}</pre>
+    </div>
+    <div>
+      <h3>One validation per key: <code>per_key: true</code></h3>
+      <p class="muted" style="font-size:14px">The batch is one device's rows, so table and aggregate expectations (row count, mean) apply per device. <code>parameters_from</code> passes that device's metrics as <code>$PARAMETER</code> values, including arithmetic.</p>
+      <div class="file-label">suites/device_wind_readings.yaml</div>
+<pre>name: device_wind_readings
+meta:
+  asset: wind_readings
+  per_key: true                  # one validation per device_id
+  parameters_from: device        # that device's row fills $PARAMETER
+expectations:
+  - type: expect_table_row_count_to_be_between
+    kwargs: {min_value: {$PARAMETER: "health_rows * 0.9"}, strict_min: true}
+  - type: expect_column_values_to_be_between
+    kwargs: {column: value, min_value: 0, max_value: 60}
+  - type: expect_column_mean_to_be_between
+    kwargs: {column: value, min_value: 1, max_value: 25}</pre>
+    </div>
+  </div>
+  <div class="callout neutral"><b>Both suites express the same rule</b><code>wind_coverage &gt; 0.9</code> on the device asset, and <code>row count &gt; health_rows * 0.9</code> per device on wind_readings, fail the same three devices. Use the first for one fast fleet-wide run. Use the second when you also want per-device distribution checks on the raw readings.</div>
+</section>
+
+<section id="output">
+  <h2>Run output</h2>
+  <div class="file-label">python run.py</div>
+<pre>device_wind_readings  (asset wind_readings, one validation per device_id, parameters from device)
+  FAIL  dev-07: expect_table_row_count_to_be_between(min_value=259, strict_min=True)  observed 144
+  FAIL  dev-13: expect_table_row_count_to_be_between(min_value=259, strict_min=True)  observed 235
+  FAIL  dev-20: expect_table_row_count_to_be_between(min_value=21, strict_min=True)  observed 0
+  FAIL  dev-20: expect_column_mean_to_be_between(column='value', ...)  no data for this key
+  17/20 device_id values passed
+
+health_wind_data  (asset device, 20 rows, one validation)
+  FAIL  expect_column_values_to_be_between(column='wind_coverage', min_value=0.9, strict_min=True)
+        failing device_id: dev-07 (0.5), dev-13 (0.816), dev-20 (0)
+
+0/2 suites passed: failed device_wind_readings, health_wind_data</pre>
+  <p class="muted">GX stores row-count bounds as whole numbers (259.2 shows as 259). With strict_min the result is unchanged: a count greater than 259.2 is a count greater than 259. Verified with a 255.6 threshold and 256 rows, which passes.</p>
+</section>
+
+<section id="decisions">
+  <h2>Design decisions and their costs</h2>
+  <div class="table-wrap"><table id="decisions-table">
+    <tr><th>Decision</th><th>Why</th><th>Cost</th></tr>
+  </table></div>
+</section>
+
+<section id="adding">
+  <h2>Adding things</h2>
+  <div class="table-wrap"><table>
+    <tr><th>You want</th><th>Edit</th><th>Example</th></tr>
+    <tr><td>A new rule on an existing column</td><td>a suite YAML</td><td class="mono">expect_column_values_to_be_between on wind_mean, min_value: 2</td></tr>
+    <tr><td>A rule on a value that isn't a column yet</td><td>a metric in assets.yaml, then a suite</td><td class="mono">temp_rows: {from: raw_data, filter: "sensor == 'temp'", agg: count}</td></tr>
+    <tr><td>A ratio or difference of two values</td><td>an expr metric</td><td class="mono">temp_coverage: {expr: "temp_rows / health_rows"}</td></tr>
+    <tr><td>A different logical asset (site, customer)</td><td>a new metrics asset with its own key</td><td class="mono">site: {key: site_id, keys_from: sites, metrics: {...}}</td></tr>
+    <tr><td>Checks on raw rows per entity</td><td>a rows asset + suite with per_key: true</td><td class="mono">wind_readings with expect_column_value_z_scores_to_be_less_than</td></tr>
+    <tr><td>A new source (Parquet, SQL, Spark)</td><td>a loader in prep.py <code>_build</code></td><td>today only CSV; a source type field would pick the loader</td></tr>
+  </table></div>
+  <div class="callout"><b>What prep.py doesn't do yet</b>Sources are CSV only. There are no joins between assets with different keys, and no time windows relative to the current time (a <code>filter</code> can use fixed timestamps). Each of these would be a new option in assets.yaml with a few lines in prep.py. Suites would not change.</div>
+</section>
+
+<section id="catalog">
+  <h2>Every built-in expectation (GX 1.8.1)</h2>
+  <p class="lead">These are what a suite can use. In suite YAML, write the snake_case name as <code>type</code> and the arguments under <code>kwargs</code>.</p>
+  <div class="card" style="margin-bottom:14px">
+    <header><span style="color:var(--text)">Arguments shared across expectations</span></header>
+    <div class="body">
+      <dl class="parts" style="border-top:0;padding-top:0;margin:0">
+        <dt>mostly</dt><dd>Fraction of rows that must pass (0 to 1). Only on row-by-row kinds; marked "yes" in the table.</dd>
+        <dt>row_condition, condition_parser</dt><dd>Apply the expectation to some rows only, e.g. <code>row_condition: 'sensor=="wind"'</code>, <code>condition_parser: pandas</code>.</dd>
+        <dt>{$PARAMETER: expr}</dt><dd>Threshold arguments such as <code>min_value</code>, <code>max_value</code> and <code>value</code> can be a parameter, or arithmetic over parameters, filled in at run time.</dd>
+        <dt>severity, meta, notes, description</dt><dd>Labels and documentation carried into the result.</dd>
+        <dt>result_format, catch_exceptions</dt><dd>How much detail the result includes, and whether errors become failed results.</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="tabs" id="kind-tabs"><input class="search" id="search" placeholder="Search name, argument, description"></div>
+  <p class="muted" id="kind-help"></p>
+  <div class="table-wrap tall"><table id="catalog-table"></table></div>
+  <p class="muted">Source: classes exported by <code>great_expectations.expectations</code> in GX 1.8.1, read from the installed package. Rows marked SQL only need a SQL data source; the four LIKE-pattern expectations and <code>ExpectQueryResultsToMatchComparison</code> were confirmed to error on a pandas DataFrame. <code>ExpectMulticolumnValuesToBeUnique</code> is deprecated in GX's own source.</p>
+</section>
+
+</main>
+</div>
+
+<script>
+const FILES = [
+  { path: "assets.yaml", owner: "platform team",
+    role: "Declares physical sources and the logical assets built from them. It is the only place that knows table paths, key columns, and how raw rows become testable columns.",
+    reads: "nothing (it is config)", usedBy: "prep.py, via Prep.__init__",
+    changes: "a new table, a new logical asset (device, site, customer), or a new metric a suite needs",
+    knowsNothing: "GX, suites, thresholds",
+    parts: [
+      ["sources.<name>", "path to a CSV, its key column, and which columns to parse as dates"],
+      ["assets.<name> (rows)", "from: a source or another asset; filter: a pandas query. Same columns, fewer rows. Inherits the key."],
+      ["assets.<name> (metrics)", "key, keys_from, metrics. One row per key value in keys_from."],
+      ["metrics.<col>: {from, agg, column, filter}", "an aggregation per key over another source or asset"],
+      ["metrics.<col>: {expr}", "an expression over metrics listed above it, evaluated with pandas eval"],
+    ] },
+  { path: "prep.py", owner: "platform team",
+    role: "A generic builder. Given an asset name it returns a pandas DataFrame, resolving the chain of assets it depends on.",
+    reads: "assets.yaml and the source files it names", usedBy: "run.py (Prep().get(name), Prep().key(name))",
+    changes: "assets.yaml needs a new kind of option: another source format, joins, relative time windows",
+    knowsNothing: "GX, suites, devices, sensors",
+    parts: [
+      ["Prep.__init__(config_path)", "loads assets.yaml into sources and assets; sets up a cache and a set of assets being built"],
+      ["Prep.key(name)", "returns the key column; rows assets inherit it from the asset they are built from"],
+      ["Prep.get(name)", "returns a copy of the built asset. Builds once and caches it. Raises if an asset depends on itself."],
+      ["Prep._build(name)", "source: read_csv. metrics asset: _metrics. rows asset: get(from), then query(filter)."],
+      ["Prep._metrics(spec)", "starts from the key values in keys_from, adds each metric as a column in order: groupby(key).agg(...) mapped onto the keys, or eval(expr). count, sum, nunique become 0 for keys with no rows."],
+    ] },
+  { path: "suites/*.yaml", owner: "any team",
+    role: "One GX ExpectationSuite per file, in GX's own serialized shape. No custom fields except under meta, which GX already provides for free-form data.",
+    reads: "nothing; refers to asset and column names by string", usedBy: "run.py, via gx.ExpectationSuite(**yaml)",
+    changes: "a team adds or changes a test",
+    knowsNothing: "where data lives, how it is joined or aggregated",
+    parts: [
+      ["name", "suite name; shows in the output"],
+      ["meta.asset", "which logical asset from assets.yaml to validate"],
+      ["meta.per_key", "false (default): one validation over the whole asset. true: one validation per key value."],
+      ["meta.parameters_from", "per_key only: an asset whose row for the current key fills {$PARAMETER: ...}"],
+      ["expectations[].type / kwargs", "a built-in expectation in snake_case and its arguments (see the catalog)"],
+    ] },
+  { path: "run.py", owner: "platform team",
+    role: "The glue. For each suite it builds the named asset with prep.py and validates it with plain GX calls, then prints results and sets the exit code.",
+    reads: "suites/*.yaml, prep.py", usedBy: "you, CI, a scheduler",
+    changes: "output format, a new run mode, or a different place to send results",
+    knowsNothing: "devices, sensors, which tests exist",
+    parts: [
+      ["main(paths)", "creates an ephemeral GX context with one pandas data source and one shared Prep; runs the given suites or all of suites/*.yaml; exits 1 if any fail"],
+      ["run_suite(path, prep, source)", "loads the suite, builds the asset, adds a GX dataframe asset and whole-dataframe batch definition, then validates in one of two modes"],
+      ["mode: one validation", "result_format COMPLETE with unexpected_index_column_names=[key], so each failed row comes back with its key value"],
+      ["mode: per_key", "keys come from parameters_from (so keys with no rows still get an empty batch and fail) or from the asset; validates each key's slice with that key's parameters"],
+      ["describe, plain, show", "formatting: expectation with resolved arguments, numpy to Python values, rounded floats"],
+    ] },
+  { path: "data/generate_sample_data.py", owner: "demo only", wide: true,
+    role: "Writes one day of fake data for 20 devices: a health row per 5-minute connection, then 5 sensor rows in raw_data.",
+    reads: "nothing", usedBy: "you, once, before run.py",
+    changes: "never in production; replace the sources in assets.yaml with real tables",
+    knowsNothing: "GX",
+    parts: [
+      ["dev-07, dev-13, dev-20", "planted to fail: dead wind sensor after noon, 20% lost uploads, new device with no readings"],
+      ["dev-04, dev-11, dev-16", "planted to pass: readings still in flight, 10-minute cadence, 3% lost uploads"],
+    ] },
+];
+
+const STEPS = [
+  ["Start", "run.py · main", "Create an ephemeral GX context, add one pandas data source named prep, create one Prep.", "Prep reads assets.yaml once. Its cache is shared by every suite in the run, so raw_data is read from disk once even if ten suites use it."],
+  ["Find suites", "run.py · main", "Use the paths given on the command line, or every suites/*.yaml.", "Suites run in file-name order. Each returns pass or fail."],
+  ["Load a suite", "run.py · run_suite", "yaml.safe_load the file, then gx.ExpectationSuite(**spec).", "No custom parsing: GX validates the expectation types and arguments. meta.asset says which logical asset to build (device for health_wind_data)."],
+  ["Build the asset", "prep.py · get → _metrics", "Resolve the chain behind the asset.", "device needs keys from health; health_rows counts health; wind_rows needs wind_readings, which needs raw_data (read from CSV), filtered to sensor == 'wind'; wind_coverage is wind_rows / health_rows. Each step is cached."],
+  ["Make a GX batch", "run.py · run_suite", "Add a dataframe asset named after the suite with a whole-dataframe batch definition; get_batch with the DataFrame.", "This is the standard GX 1.x path for in-memory pandas data. Nothing is written to a gx/ folder."],
+  ["Validate", "run.py · validate", "batch.validate(suite, result_format, expectation_parameters).", "One validation: result_format asks GX to return the key column for each failing row. per_key: once per key, with that key's row from parameters_from as expectation_parameters."],
+  ["Report", "run.py · run_suite", "Print each expectation with resolved arguments, failing keys, or observed values.", "health_wind_data prints: failing device_id: dev-07 (0.5), dev-13 (0.816), dev-20 (0)."],
+  ["Exit", "run.py · main", "Print n/m suites passed; exit 1 if any failed.", "The exit code is what CI or a scheduler acts on."],
+];
+
+const DECISIONS = [
+  ["Every logical asset is key + columns", "Any entity (device, site, customer) fits one shape, so one runner serves all of them, and failures are reported by key.", "Values that aren't per-key need a metrics asset first."],
+  ["Suites are GX's own format", "Teams learn GX, not an in-house DSL. The files load with gx.ExpectationSuite(**yaml) anywhere.", "Only built-in expectations; anything else must become a column in prep."],
+  ["Data prep is config, not code", "Adding a metric is one YAML line. prep.py stays small and generic.", "New kinds of transformation (joins, windows) need a change to prep.py."],
+  ["Rules live in suites, facts live in prep", "prep publishes wind_coverage; the suite owns the 0.9. Teams change thresholds without touching prep.", "Some ratios must be published as metrics before a suite can test them."],
+  ["Missing data counts as 0", "A device with no readings fails instead of silently dropping out of the batch.", "Mean, min, max stay empty (NaN) for such keys; use a count to catch them."],
+  ["Two run modes", "One validation is fast and lists failing keys. per_key lets row-count and aggregate checks apply per entity.", "per_key runs one GX validation per key, slower for very large fleets."],
+  ["Ephemeral GX context", "Nothing to set up or clean up; output plus exit code fit CI.", "No GX Data Docs or stored results unless you add them."],
+];
+
+// [name, kind, arguments, supports mostly, needs a SQL data source, description]
+const EXPECTATIONS = [
+  ["ExpectColumnDistinctValuesToBeInSet", "Column aggregate", "column, value_set", false, false, "Expect the set of distinct column values to be contained by a given set."],
+  ["ExpectColumnDistinctValuesToContainSet", "Column aggregate", "column, value_set", false, false, "Expect the set of distinct column values to contain a given set."],
+  ["ExpectColumnDistinctValuesToEqualSet", "Column aggregate", "column, value_set", false, false, "Expect the set of distinct column values to equal a given set."],
+  ["ExpectColumnKLDivergenceToBeLessThan", "Column aggregate", "column, partition_object, threshold, internal_weight_holdout, tail_weight_holdout, bucketize_data, min_value, max_value", false, false, "Expect the Kullback-Leibler (KL) divergence of the column with respect to the partition object to be lower than the threshold."],
+  ["ExpectColumnMaxToBeBetween", "Column aggregate", "column, min_value, max_value, strict_min, strict_max", false, false, "Expect the column maximum to be between a minimum value and a maximum value."],
+  ["ExpectColumnMeanToBeBetween", "Column aggregate", "column, min_value, max_value, strict_min, strict_max", false, false, "Expect the column mean to be between a minimum value and a maximum value (inclusive)."],
+  ["ExpectColumnMedianToBeBetween", "Column aggregate", "column, min_value, max_value, strict_min, strict_max", false, false, "Expect the column median to be between a minimum value and a maximum value."],
+  ["ExpectColumnMinToBeBetween", "Column aggregate", "column, min_value, max_value, strict_min, strict_max", false, false, "Expect the column minimum to be between a minimum value and a maximum value."],
+  ["ExpectColumnMostCommonValueToBeInSet", "Column aggregate", "column, value_set, ties_okay", false, false, "Expect the most common value to be within the designated value set."],
+  ["ExpectColumnPairValuesAToBeGreaterThanB", "Column pair", "column_A, column_B, or_equal, ignore_row_if", true, false, "Expect the values in column A to be greater than column B."],
+  ["ExpectColumnPairValuesToBeEqual", "Column pair", "column_A, column_B, ignore_row_if", true, false, "Expect the values in column A to be the same as column B."],
+  ["ExpectColumnPairValuesToBeInSet", "Column pair", "column_A, column_B, value_pairs_set, ignore_row_if", true, false, "Expect the paired values from columns A and B to belong to a set of valid pairs."],
+  ["ExpectColumnProportionOfNonNullValuesToBeBetween", "Column aggregate", "column, min_value, max_value, strict_min, strict_max", false, false, "Expect the proportion of non-null values to be between a minimum value and a maximum value."],
+  ["ExpectColumnProportionOfUniqueValuesToBeBetween", "Column aggregate", "column, min_value, max_value, strict_min, strict_max", false, false, "Expect the proportion of unique values to be between a minimum value and a maximum value."],
+  ["ExpectColumnQuantileValuesToBeBetween", "Column aggregate", "column, quantile_ranges, allow_relative_error", false, false, "Expect the specified column quantiles to be between a minimum value and a maximum value."],
+  ["ExpectColumnStdevToBeBetween", "Column aggregate", "column, min_value, max_value, strict_min, strict_max", false, false, "Expect the column standard deviation to be between a minimum value and a maximum value."],
+  ["ExpectColumnSumToBeBetween", "Column aggregate", "column, min_value, max_value, strict_min, strict_max", false, false, "Expect the column sum to be between a minimum value and a maximum value."],
+  ["ExpectColumnToExist", "Table", "column, column_index", false, false, "Checks for the existence of a specified column within a table."],
+  ["ExpectColumnUniqueValueCountToBeBetween", "Column aggregate", "column, min_value, max_value, strict_min, strict_max", false, false, "Expect the number of unique values to be between a minimum value and a maximum value."],
+  ["ExpectColumnValueLengthsToBeBetween", "Column values", "column, min_value, max_value, strict_min, strict_max", true, false, "Expect the column entries to be strings with length between a minimum value and a maximum value (inclusive)."],
+  ["ExpectColumnValueLengthsToEqual", "Column values", "column, value", true, false, "Expect the column entries to be strings with length equal to the provided value."],
+  ["ExpectColumnValueZScoresToBeLessThan", "Column values", "column, threshold, double_sided", true, false, "Expect the Z-scores of a column's values to be less than a given threshold."],
+  ["ExpectColumnValuesToBeBetween", "Column values", "column, min_value, max_value, strict_min, strict_max", true, false, "Expect the column entries to be between a minimum value and a maximum value (inclusive)."],
+  ["ExpectColumnValuesToBeDateutilParseable", "Column values", "column", true, false, "Expect the column entries to be parsable using dateutil."],
+  ["ExpectColumnValuesToBeDecreasing", "Column values", "column, strictly", true, false, "Expect the column values to be decreasing."],
+  ["ExpectColumnValuesToBeInSet", "Column values", "column, value_set", true, false, "Expect each column value to be in a given set."],
+  ["ExpectColumnValuesToBeInTypeList", "Column values", "column, type_list", true, false, "Expect a column to contain values from a specified type list."],
+  ["ExpectColumnValuesToBeIncreasing", "Column values", "column, strictly", true, false, "Expect the column values to be increasing."],
+  ["ExpectColumnValuesToBeJsonParseable", "Column values", "column", true, false, "Expect the column entries to be data written in JavaScript Object Notation."],
+  ["ExpectColumnValuesToBeNull", "Column values", "column", true, false, "Expect the column values to be null."],
+  ["ExpectColumnValuesToBeOfType", "Column values", "column, type_", true, false, "Expect a column to contain values of a specified data type."],
+  ["ExpectColumnValuesToBeUnique", "Column values", "column", true, false, "Expect each column value to be unique."],
+  ["ExpectColumnValuesToMatchJsonSchema", "Column values", "column, json_schema", true, false, "Expect the column entries to be JSON objects matching a given JSON schema."],
+  ["ExpectColumnValuesToMatchLikePattern", "Column values", "column, like_pattern", true, true, "Expect the column entries to be strings that match a given SQL LIKE pattern."],
+  ["ExpectColumnValuesToMatchLikePatternList", "Column values", "column, like_pattern_list, match_on", true, true, "Expect the column entries to be strings that match any of a list of SQL LIKE patterns."],
+  ["ExpectColumnValuesToMatchRegex", "Column values", "column, regex", true, false, "Expect the column entries to be strings that match a given regular expression."],
+  ["ExpectColumnValuesToMatchRegexList", "Column values", "column, regex_list, match_on", true, false, "Expect the column entries to be strings that match any of, or all of, a list of regular expressions."],
+  ["ExpectColumnValuesToMatchStrftimeFormat", "Column values", "column, strftime_format", true, false, "Expect the column entries to be strings representing a date or time with a given format."],
+  ["ExpectColumnValuesToNotBeInSet", "Column values", "column, value_set", true, false, "Expect column entries to not be in the set."],
+  ["ExpectColumnValuesToNotBeNull", "Column values", "column", true, false, "Expect the column values to not be null."],
+  ["ExpectColumnValuesToNotMatchLikePattern", "Column values", "column, like_pattern", true, true, "Expect the column entries to be strings that do NOT match a given SQL LIKE pattern."],
+  ["ExpectColumnValuesToNotMatchLikePatternList", "Column values", "column, like_pattern_list", true, true, "Expect the column entries to be strings that do NOT match any of a list of SQL LIKE patterns."],
+  ["ExpectColumnValuesToNotMatchRegex", "Column values", "column, regex", true, false, "Expect the column entries to be strings that do NOT match a given regular expression."],
+  ["ExpectColumnValuesToNotMatchRegexList", "Column values", "column, regex_list", true, false, "Expect the column entries to be strings that do not match any of a list of regular expressions."],
+  ["ExpectCompoundColumnsToBeUnique", "Multi-column", "column_list, ignore_row_if", true, false, "Expect the compound columns to be unique."],
+  ["ExpectMulticolumnSumToEqual", "Multi-column", "column_list, ignore_row_if, sum_total", true, false, "Expect the sum of row values across the listed columns to equal a given total for each row."],
+  ["ExpectMulticolumnValuesToBeUnique", "Multi-column", "column_list, ignore_row_if", true, false, "Deprecated in GX 1.x and has no YAML type; use ExpectSelectColumnValuesToBeUniqueWithinRecord or ExpectCompoundColumnsToBeUnique."],
+  ["ExpectQueryResultsToMatchComparison", "Table", "base_query, comparison_data_source_name, comparison_query", true, true, "Check that the results of a query match the results of a query against another data source."],
+  ["ExpectSelectColumnValuesToBeUniqueWithinRecord", "Multi-column", "column_list, ignore_row_if", true, false, "Expect the values for each record to be unique across the listed columns. Records can be duplicated."],
+  ["ExpectTableColumnCountToBeBetween", "Table", "min_value, max_value", false, false, "Expect the number of columns in a table to be between two values."],
+  ["ExpectTableColumnCountToEqual", "Table", "value", false, false, "Expect the number of columns in a table to equal a value."],
+  ["ExpectTableColumnsToMatchOrderedList", "Table", "column_list", false, false, "Expect the columns in a table to exactly match a specified list."],
+  ["ExpectTableColumnsToMatchSet", "Table", "column_set, exact_match", false, false, "Expect the columns in a table to match an unordered set."],
+  ["ExpectTableRowCountToBeBetween", "Table", "min_value, max_value, strict_min, strict_max", false, false, "Expect the number of rows to be between two values."],
+  ["ExpectTableRowCountToEqual", "Table", "value", false, false, "Expect the number of rows to equal a value."],
+  ["ExpectTableRowCountToEqualOtherTable", "Table", "other_table_name", false, true, "Expect the number of rows to equal the number in another table within the same database."],
+];
+
+const KIND_HELP = {
+  "Table": "About the batch as a whole: row count, column names and count. With per_key: true, this means per key.",
+  "Column values": "Checked row by row; failures are counted per row, so mostly= works and failing keys are listed.",
+  "Column aggregate": "One number computed over a column (mean, max, distinct set). With per_key: true, computed per key.",
+  "Column pair": "Compares two columns in the same row, e.g. two metrics of one device.",
+  "Multi-column": "Checks a set of columns together in each row.",
+};
+
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const snake = (n) => n.replace(/([a-z])([A-Z])/g, "$1_$2").replace(/([A-Z])([A-Z][a-z])/g, "$1_$2").toLowerCase();
+
+document.getElementById("file-cards").innerHTML = FILES.map((f) => `
+  <div class="card${f.wide ? " wide" : ""}">
+    <header>${esc(f.path)}<span>${esc(f.owner)}</span></header>
+    <div class="body">
+      <p>${esc(f.role)}</p>
+      <dl>
+        <dt>Reads</dt><dd>${esc(f.reads)}</dd>
+        <dt>Used by</dt><dd>${esc(f.usedBy)}</dd>
+        <dt>Changes when</dt><dd>${esc(f.changes)}</dd>
+        <dt>Knows nothing of</dt><dd>${esc(f.knowsNothing)}</dd>
+      </dl>
+      <dl class="parts">${f.parts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    </div>
+  </div>`).join("");
+
+let step = 0;
+function renderStep() {
+  const [title, where, what, detail] = STEPS[step];
+  document.getElementById("steps").innerHTML = STEPS.map((s, i) =>
+    `<button class="${i === step ? "active" : ""}" data-i="${i}">${i + 1}. ${esc(s[0])}</button>`).join("");
+  document.getElementById("step-where").textContent = where;
+  document.getElementById("step-count").textContent = `step ${step + 1} of ${STEPS.length}`;
+  document.getElementById("step-what").textContent = what;
+  document.getElementById("step-detail").textContent = detail;
+  document.getElementById("prev").disabled = step === 0;
+  document.getElementById("next").disabled = step === STEPS.length - 1;
+}
+document.getElementById("steps").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (b) { step = +b.dataset.i; renderStep(); }
+});
+document.getElementById("prev").onclick = () => { step = Math.max(0, step - 1); renderStep(); };
+document.getElementById("next").onclick = () => { step = Math.min(STEPS.length - 1, step + 1); renderStep(); };
+renderStep();
+
+document.getElementById("decisions-table").insertAdjacentHTML("beforeend",
+  DECISIONS.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join(""));
+
+document.getElementById("exp-count").textContent = EXPECTATIONS.length;
+const KINDS = ["All", "Table", "Column values", "Column aggregate", "Column pair", "Multi-column"];
+let kind = "All";
+const tabs = document.getElementById("kind-tabs");
+const search = document.getElementById("search");
+tabs.insertAdjacentHTML("afterbegin", KINDS.map((k) => {
+  const n = k === "All" ? EXPECTATIONS.length : EXPECTATIONS.filter((e) => e[1] === k).length;
+  return `<button class="tab${k === kind ? " active" : ""}" data-kind="${k}">${k} (${n})</button>`;
+}).join(""));
+tabs.addEventListener("click", (e) => {
+  const b = e.target.closest("button.tab"); if (!b) return;
+  kind = b.dataset.kind;
+  tabs.querySelectorAll("button.tab").forEach((t) => t.classList.toggle("active", t.dataset.kind === kind));
+  renderCatalog();
+});
+search.addEventListener("input", renderCatalog);
+function renderCatalog() {
+  const q = search.value.trim().toLowerCase();
+  const rows = EXPECTATIONS.filter((e) => (kind === "All" || e[1] === kind) &&
+    (!q || e[0].toLowerCase().includes(q) || e[2].toLowerCase().includes(q) || e[5].toLowerCase().includes(q)));
+  document.getElementById("kind-help").textContent = KIND_HELP[kind] || "";
+  document.getElementById("catalog-table").innerHTML =
+    `<tr><th>Expectation</th><th>YAML type</th><th>Kind</th><th>Arguments</th><th>mostly</th><th>Description</th></tr>` +
+    rows.map((e) => {
+      const flagged = e[4] || e[0] === "ExpectMulticolumnValuesToBeUnique";
+      return `<tr class="${flagged ? "sql" : ""}">
+        <td class="mono">${esc(e[0])}${e[4] ? " (SQL only)" : ""}</td>
+        <td class="mono">${esc(snake(e[0]))}</td>
+        <td>${esc(e[1])}</td>
+        <td class="mono">${esc(e[2])}</td>
+        <td>${e[3] ? "yes" : ""}</td>
+        <td>${esc(e[5])}</td></tr>`;
+    }).join("") + (rows.length ? "" : `<tr><td colspan="6" class="muted">No expectation matches.</td></tr>`);
+}
+renderCatalog();
+</script>
+</body>
+</html>

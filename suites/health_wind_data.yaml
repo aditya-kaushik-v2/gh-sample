@@ -1,0 +1,12 @@
+# For each device: wind rows in raw_data > 0.9 x rows in health.
+# assets.yaml publishes wind_coverage = wind_rows / health_rows, one row per device,
+# so the rule is a single built-in expectation on one column.
+name: health_wind_data
+meta:
+  asset: device
+expectations:
+  - type: expect_column_values_to_be_between
+    kwargs:
+      column: wind_coverage
+      min_value: 0.9
+      strict_min: true

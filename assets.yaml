@@ -1,0 +1,40 @@
+# Logical data assets. Owned by the platform team; read by prep.py.
+#
+# Every asset is a DataFrame of "key + columns". A GX expectation tests one
+# column, so each thing a suite wants to test becomes a column here.
+#
+#   sources   physical tables
+#   assets    built from sources or from other assets (chaining):
+#               rows asset     from + optional filter          -> same rows, fewer of them
+#               metrics asset  key + keys_from + metrics       -> one row per key
+#
+# A metric is either an aggregation:
+#     {from: <source or asset>, agg: count|sum|mean|min|max|median|std|nunique, column: <col>, filter: <pandas query>}
+#   (agg: count without column counts rows)
+# or an expression over metrics defined above it:
+#     {expr: "wind_rows / health_rows"}
+
+sources:
+  health:
+    path: data/raw/health.csv
+    key: device_id
+    parse_dates: [connected_at]
+  raw_data:
+    path: data/raw/raw_data.csv
+    key: device_id
+    parse_dates: [ts]
+
+assets:
+  wind_readings:
+    from: raw_data
+    filter: "sensor == 'wind'"
+
+  device:
+    key: device_id
+    keys_from: health
+    metrics:
+      health_rows: {from: health, agg: count}
+      raw_rows: {from: raw_data, agg: count}
+      wind_rows: {from: wind_readings, agg: count}
+      wind_mean: {from: wind_readings, agg: mean, column: value}
+      wind_coverage: {expr: "wind_rows / health_rows"}

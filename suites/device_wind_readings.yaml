@@ -1,0 +1,25 @@
+# Runs once per device on that device's wind readings (asset wind_readings).
+# Each device's row in the `device` asset supplies the parameters, so the
+# row-count rule is the same health_wind_data rule, written per device.
+name: device_wind_readings
+meta:
+  asset: wind_readings
+  per_key: true
+  parameters_from: device
+expectations:
+  # GX keeps row-count bounds as whole numbers (259.2 shows as 259); with
+  # strict_min the outcome is the same, since a count > 259.2 is a count > 259.
+  - type: expect_table_row_count_to_be_between
+    kwargs:
+      min_value: {$PARAMETER: "health_rows * 0.9"}
+      strict_min: true
+  - type: expect_column_values_to_be_between
+    kwargs:
+      column: value
+      min_value: 0
+      max_value: 60
+  - type: expect_column_mean_to_be_between
+    kwargs:
+      column: value
+      min_value: 1
+      max_value: 25
