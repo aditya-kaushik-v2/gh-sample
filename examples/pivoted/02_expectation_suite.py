@@ -7,7 +7,7 @@ Demonstrates:
   reports the exact key (e.g. device_id) of every failing row.
 
 Run:
-    conda run -n py311 python examples/02_expectation_suite.py
+    conda run -n py312 python examples/02_expectation_suite.py
 """
 
 import warnings

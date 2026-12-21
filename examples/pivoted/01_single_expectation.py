@@ -4,7 +4,7 @@ Shows the smallest possible Great Expectations 1.x flow using an ephemeral
 DataContext and a single Expectation object validated directly against a Batch.
 
 Run:
-    conda run -n py311 python examples/01_single_expectation.py
+    conda run -n py312 python examples/01_single_expectation.py
 """
 
 import warnings

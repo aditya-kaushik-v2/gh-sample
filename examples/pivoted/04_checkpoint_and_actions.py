@@ -6,7 +6,7 @@ Demonstrates the production GX 1.x orchestration pattern:
 - Running the Checkpoint against multiple DataFrames by passing batch_parameters.
 
 Run:
-    conda run -n py311 python examples/04_checkpoint_and_actions.py
+    conda run -n py312 python examples/04_checkpoint_and_actions.py
 """
 
 import warnings

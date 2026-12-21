@@ -6,7 +6,7 @@ Demonstrates:
   different DataFrames or slices with different runtime thresholds.
 
 Run:
-    conda run -n py311 python examples/03_yaml_and_parameters.py
+    conda run -n py312 python examples/03_yaml_and_parameters.py
 """
 
 import warnings

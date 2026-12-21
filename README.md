@@ -2,7 +2,8 @@
 
 ```bash
 cd /Users/aditya-home/experiment/great_expectations
-source .venv/bin/activate     # needs great_expectations==1.8.1, pandas, pyyaml
+conda activate py312
+pip install -r requirements.txt
 python data/generate_sample_data.py
 python run.py                 # every suite in suites/
 python run.py suites/health_wind_data.yaml
@@ -15,6 +16,7 @@ python run.py suites/health_wind_data.yaml
 | `suites/*.yaml` | any team | a plain GX `ExpectationSuite`; `meta.asset` says which logical asset it runs on |
 | `run.py` | platform team | generic runner: build the asset, validate with GX, list failing keys |
 | `data/generate_sample_data.py` | demo | fake `health` and `raw_data` tables |
+| `requirements.txt` | - | packages for conda env `py312` |
 | `docs/design.html` | - | full design write-up; open it in a browser |
 
 Adding a test never needs Python. Either add a suite file using built-in expectations, or, if the column it needs doesn't exist yet, add a metric to `assets.yaml`.

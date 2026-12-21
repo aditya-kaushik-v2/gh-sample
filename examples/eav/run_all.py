@@ -1,7 +1,7 @@
-"""Run all Great Expectations DataFrame examples in order.
+"""Run all Great Expectations EAV examples in order.
 
 Run:
-    conda run -n py311 python examples/run_all.py
+    conda run -n py312 python examples/eav/run_all.py
 """
 
 import subprocess

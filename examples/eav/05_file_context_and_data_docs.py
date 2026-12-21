@@ -1,12 +1,10 @@
-"""Example 5: Persistent FileDataContext and HTML Data Docs.
+"""Example 5: File DataContext and Data Docs for EAV rain rows.
 
-Demonstrates:
-- Creating a file-backed DataContext (`mode="file"`) in a temporary directory.
-- Persisting suites, validation definitions, and checkpoints to disk.
-- Running a Checkpoint with UpdateDataDocsAction to generate static HTML Data Docs.
+Rain arrives as sensor == rain_mm on each field. The checkpoint checks
+`value` and writes Data Docs from a file-backed context.
 
 Run:
-    conda run -n py311 python examples/05_file_context_and_data_docs.py
+    conda run -n py312 python examples/eav/05_file_context_and_data_docs.py
 """
 
 import tempfile
@@ -23,14 +21,16 @@ warnings.filterwarnings("ignore")
 
 
 def main() -> None:
-    df = pd.DataFrame(
+    eav = pd.DataFrame(
         {
-            "field_id": ["F1", "F2", "F3"],
-            "rain_mm": [0.0, 4.2, 12.8],
+            "field_id": ["F1", "F1", "F2", "F2", "F3", "F3"],
+            "sensor": ["rain_mm", "temp", "rain_mm", "temp", "rain_mm", "temp"],
+            "value": [0.0, 22.0, 4.2, 21.5, 12.8, 23.0],
         }
     )
+    rain = eav[eav["sensor"] == "rain_mm"]
 
-    with tempfile.TemporaryDirectory(prefix="gx_df_example_") as tmpdir:
+    with tempfile.TemporaryDirectory(prefix="gx_eav_example_") as tmpdir:
         project_dir = Path(tmpdir)
         context = gx.get_context(mode="file", project_root_dir=project_dir)
         context.variables.progress_bars = ProgressBarsConfig(globally=False)
@@ -43,7 +43,7 @@ def main() -> None:
 
         suite = context.suites.add(gx.ExpectationSuite(name="rain_daily_suite"))
         suite.add_expectation(
-            gxe.ExpectColumnValuesToBeBetween(column="rain_mm", min_value=0.0, max_value=200.0)
+            gxe.ExpectColumnValuesToBeBetween(column="value", min_value=0.0, max_value=200.0)
         )
 
         validation_def = context.validation_definitions.add(
@@ -53,7 +53,6 @@ def main() -> None:
                 suite=suite,
             )
         )
-
         checkpoint = context.checkpoints.add(
             gx.Checkpoint(
                 name="rain_daily_checkpoint",
@@ -62,7 +61,7 @@ def main() -> None:
             )
         )
 
-        cp_result = checkpoint.run(batch_parameters={"dataframe": df})
+        cp_result = checkpoint.run(batch_parameters={"dataframe": rain})
         docs_urls = context.get_docs_sites_urls()
 
         print("=== 05_file_context_and_data_docs ===")
